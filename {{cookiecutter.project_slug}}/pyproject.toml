@@ -18,7 +18,7 @@ dependencies = [
     "confluent-kafka>=2.4",
 {%- endif %}
 {%- if cookiecutter.include_dbt %}
-    "dbt-duckdb>={{ cookiecutter.dbt_duckdb_version }}",
+    "dbt-oss>={{ cookiecutter.dbt_version }},<3",
 {%- endif %}
 {%- if cookiecutter.include_agentic %}
     "pydantic>=2.7",

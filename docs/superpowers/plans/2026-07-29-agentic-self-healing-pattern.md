@@ -180,7 +180,7 @@ In `cookiecutter.json`, add three keys after `include_dbt`:
   "include_agentic": true,
   "agentic_model": "claude-haiku-4-5",
   "agentic_grader_model": "claude-haiku-4-5",
-  "dbt_duckdb_version": "1.8",
+  "dbt_version": "2.0.1",
   "sqlfluff_version": "3.1.0",
   "airflow_version": "3.2.0"
 }

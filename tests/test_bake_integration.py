@@ -201,9 +201,11 @@ def test_dbt_only_bake_dbt_build_and_test_pass(cookies):
     run_cmd(result.project_path, "uv", "sync")
 
     transformation_dir = result.project_path / "transformation"
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "deps")
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "build")
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "test")
+    version = run_cmd(transformation_dir, "uv", "run", "dbt", "--version")
+    assert version.stdout.startswith("dbt-oss 2.")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "deps")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "build")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "test")
 
 
 @pytest.mark.slow
@@ -221,9 +223,9 @@ def test_dbt_and_lakehouse_both_enabled_dbt_build_and_test_pass(cookies):
     run_cmd(result.project_path, "uv", "sync")
 
     transformation_dir = result.project_path / "transformation"
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "deps")
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "build")
-    run_cmd(transformation_dir, "uv", "run", "--project", str(result.project_path), "dbt", "test")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "deps")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "build")
+    run_cmd(transformation_dir, "uv", "run", "dbt", "test")
 
 
 @pytest.mark.parametrize(

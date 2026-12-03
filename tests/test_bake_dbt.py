@@ -22,23 +22,20 @@ def test_sqlfluff_config_present_only_when_dbt_enabled(cookies):
 
     config = (with_dbt.project_path / ".sqlfluff").read_text()
     assert "dialect = duckdb" in config
-    assert "templater = dbt" in config
-    assert "project_dir = transformation" in config
+    assert "templater = jinja" in config
+    assert "apply_dbt_builtins = True" in config
 
 
-def test_dbt_duckdb_and_sqlfluff_version_pins_match_across_files(cookies):
-    result = bake_with(cookies, include_dbt=True)
-
-    dbt_duckdb_version = result.context["dbt_duckdb_version"]
-    sqlfluff_version = result.context["sqlfluff_version"]
+def test_dbt_and_sqlfluff_versions_can_be_configured(cookies):
+    result = bake_with(cookies, include_dbt=True, dbt_version="2.0.0", sqlfluff_version="3.2.0")
 
     pyproject = (result.project_path / "pyproject.toml").read_text()
     precommit = (result.project_path / ".pre-commit-config.yaml").read_text()
 
-    assert f"dbt-duckdb>={dbt_duckdb_version}" in pyproject
-    assert f"dbt-duckdb>={dbt_duckdb_version}" in precommit
-    assert f"rev: {sqlfluff_version}" in precommit
-    assert f"sqlfluff-templater-dbt=={sqlfluff_version}" in precommit
+    assert '"dbt-oss>=2.0.0,<3"' in pyproject
+    assert '"dbt>=' not in pyproject
+    assert "dbt-duckdb" not in pyproject
+    assert "rev: 3.2.0" in precommit
 
 
 def test_dbt_on_run_start_ddl_matches_create_tables_sql(cookies):

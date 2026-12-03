@@ -81,6 +81,7 @@ PATTERNS = [
         "gated": [
             ".github/workflows/ci.yml",
             ".pre-commit-config.yaml",
+            "README.md",
             "pyproject.toml",
         ],
     },

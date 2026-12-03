@@ -33,10 +33,10 @@ Most data engineering templates force an early, exclusive choice: "batch project
   - **Batch** — a scheduled/triggered ingestion pipeline (Airflow DAG)
   - **Streaming** — a continuous ingestion pipeline (consumer + sinks)
   - **Lakehouse** — a DuckDB-native storage/table layer that Batch and/or Streaming write into
-  - **Transformation** — a dbt project for reshaping data already at rest
+  - **Transformation** — a dbt OSS v2 project for reshaping data already at rest
   - **Agentic** — a self-healing loop: a failing Batch DAG triggers an AI agent that diagnoses from logs and proposes a patch for human review
 - **Clean generation, no leftovers** — disabling a Pattern removes its files entirely rather than leaving unused code behind, verified by a canonical Pattern manifest (`hooks/post_gen_project.py`) that's cross-checked against the template tree in CI-style tests.
-- **Modern tooling out of the box** — [`uv`](https://docs.astral.sh/uv/) for dependency management, `ruff` for linting, `pytest` for tests, `pre-commit` hooks, and pinned versions for dbt-duckdb, sqlfluff, and Airflow.
+- **Modern tooling out of the box** — [`uv`](https://docs.astral.sh/uv/) for dependency management, `ruff` for linting, `pytest` for tests, `pre-commit` hooks, and version controls for dbt OSS, SQLFluff, and Airflow.
 - **Sensible defaults** — a working example DAG, consumer, and dbt staging model are generated so you have something runnable on day one, not just empty folders.
 
 ## Quickstart
@@ -61,10 +61,19 @@ cookiecutter gh:vincyf1/cookiecutter-data-scaffold --no-input
 Then, inside the generated project:
 
 ```bash
-cd my-data-project
+cd my_data_project
 uv sync
 uv run pytest
 ```
+
+If you enabled Transformation, run its staging model from the generated project:
+
+```bash
+cd transformation
+uv run dbt build
+```
+
+See the [Transformation setup and upgrade instructions](docs/INSTALLATION.md#transformation) for database paths, SQL linting, and migrating an existing project.
 
 ## Detailed Usage
 
@@ -81,8 +90,8 @@ These are the variables you'll be prompted for (see [`cookiecutter.json`](cookie
 | `include_batch`       | `true`            | Scaffold a scheduled Airflow batch DAG                    |
 | `include_streaming`   | `true`            | Scaffold a streaming consumer + sinks                     |
 | `include_lakehouse`   | `true`            | Scaffold a DuckDB-native lakehouse storage layer           |
-| `include_dbt`         | `true`            | Scaffold a dbt Transformation project                      |
-| `dbt_duckdb_version`  | `1.8`             | Pinned `dbt-duckdb` version                                |
+| `include_dbt`         | `true`            | Scaffold a dbt OSS v2 Transformation project              |
+| `dbt_version`         | `2.0.1`           | Minimum `dbt-oss` version within the 2.x series            |
 | `sqlfluff_version`    | `3.1.0`           | Pinned `sqlfluff` version                                  |
 | `airflow_version`     | `3.2.0`           | Pinned `apache-airflow` version                            |
 | `include_agentic`     | `false`           | Scaffold the agentic self-healing loop (requires `include_batch`; opt-in because it calls a hosted model) |
@@ -105,7 +114,7 @@ Patterns are independent and combinable, with one exception: Agentic requires Ba
 - **Batch** scaffolds `src/<slug>/batch/`, an example Airflow DAG, and its tests. Each load task owns a shared typed `EventSink`.
 - **Streaming** scaffolds `src/<slug>/streaming/`, a consumer and its tests. One shared typed `EventSink` serves the consumer lifetime.
 - **Lakehouse** scaffolds `src/<slug>/lakehouse/`, DuckDB table DDL, and a context-managed transactional adapter that Batch/Streaming write through — it's a storage layer, not an ingestion mechanism.
-- **Transformation** scaffolds `transformation/`, a dbt project with a staging model, and defaults to its own local DuckDB target so it works even without Lakehouse enabled.
+- **Transformation** scaffolds `transformation/`, a dbt OSS v2 project with a staging model. It uses the shared DuckDB file when Lakehouse is enabled and a local DuckDB file with seed data otherwise. SQLFluff lints the models using Jinja with dbt built-ins.
 - **Agentic** scaffolds `src/<slug>/agentic/`, a healing task wired into the Batch DAG with `trigger_rule=ALL_FAILED`, JSON-array run traces, and an `evals/` suite. It is the one Pattern with a dependency: it requires **Batch**, since there is no DAG to heal without one.
 
 Without Lakehouse, Batch and Streaming write immutable partitioned Parquet files.

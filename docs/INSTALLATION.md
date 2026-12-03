@@ -62,7 +62,7 @@ You'll be prompted for each variable in [`cookiecutter.json`](../cookiecutter.js
 
 ### Non-interactive
 
-Skip all prompts and accept every default (all Patterns enabled):
+Skip all prompts and accept the defaults. Batch, Streaming, Lakehouse, and Transformation are enabled by default.
 
 ```bash
 cookiecutter gh:vincyf1/cookiecutter-data-scaffold --no-input
@@ -87,8 +87,8 @@ cookiecutter gh:vincyf1/cookiecutter-data-scaffold --no-input \
 | `include_batch` | `true` | Scaffold a scheduled/triggered Airflow batch DAG |
 | `include_streaming` | `true` | Scaffold a streaming consumer + sinks |
 | `include_lakehouse` | `true` | Scaffold a DuckDB-native lakehouse storage layer |
-| `include_dbt` | `true` | Scaffold a dbt Transformation project |
-| `dbt_duckdb_version` | `1.8` | Pinned `dbt-duckdb` version in the generated project |
+| `include_dbt` | `true` | Scaffold a dbt OSS v2 Transformation project |
+| `dbt_version` | `2.0.1` | Minimum `dbt-oss` version within the 2.x series |
 | `sqlfluff_version` | `3.1.0` | Pinned `sqlfluff` version in the generated project |
 | `airflow_version` | `3.2.0` | Pinned `apache-airflow` version (also used as the Docker image tag for the Batch demo service) |
 | `include_agentic` | `false` | Scaffold the agentic self-healing loop (requires `include_batch`; opt-in because it calls a hosted model) |
@@ -100,18 +100,49 @@ Patterns are independent and combinable — disabling one never requires or excl
 ## 4. Setting up the generated project
 
 ```bash
-cd my-data-project      # or whatever project_slug resolved to
+cd my_data_project      # or whatever project_slug resolved to
 uv sync
 uv run pytest
 ```
 
-`uv sync` installs dependencies pinned to the versions you selected (or accepted) in step 3. `uv run pytest` runs the example tests scaffolded for whichever Patterns you enabled — a project with no Patterns enabled will have an empty test suite.
+`uv sync` installs dependencies using the version constraints selected in step 3. `uv run pytest` runs the example Python tests for the enabled Patterns. Transformation uses `dbt build` and `dbt test` for its SQL models and data tests.
 
 Generated projects also ship a `.pre-commit-config.yaml`. If you use `pre-commit`, install the hooks once:
 
 ```bash
-uv run pre-commit install
+uvx pre-commit install
 ```
+
+### Transformation
+
+With `include_dbt=true`, `uv sync` installs `dbt-oss>=2.0.1,<3` by default. dbt OSS v2 is the Apache 2.0 distribution and includes DuckDB support. Its executable is `dbt`.
+
+From the generated project root, enter `transformation/` to use its `dbt_project.yml` and `profiles.yml`:
+
+```bash
+cd transformation
+uv run dbt --version
+uv run dbt deps
+uv run dbt build
+uv run dbt test
+```
+
+`dbt build` runs the staging model and its data tests. The version check prints `dbt-oss 2.x` with the installed version. The generated CI runs the same dependency, build, and test commands.
+
+| Lakehouse | Database path from the project root | Input to `stg_events` |
+| --- | --- | --- |
+| Enabled | `lakehouse.duckdb` | The shared `main.events` table. A dbt startup hook creates it if needed. |
+| Disabled | `transformation/dev.duckdb` | The bundled `events_seed.csv` seed. |
+
+From the generated project root, run `uvx pre-commit run sqlfluff-lint --all-files` in a Git checkout to lint tracked models. SQLFluff uses the DuckDB dialect and the Jinja templater with dbt built-ins such as `ref()` and `source()`.
+
+#### Upgrade an existing generated project
+
+1. In the generated project's `pyproject.toml`, replace its `dbt-duckdb` or `dbt` dependency with `dbt-oss>=2.0.1,<3`.
+2. If the SQLFluff hook lists `sqlfluff-templater-dbt` and `dbt-duckdb` as `additional_dependencies`, remove that entry. Use `templater = jinja` under `[sqlfluff]` in `.sqlfluff` and `apply_dbt_builtins = True` under `[sqlfluff:templater:jinja]`. Remove the old `[sqlfluff:templater:dbt]` section.
+3. Run `uv sync` from the generated project root, then run the commands above from `transformation/`.
+
+When generating new projects, use `dbt_version` for the minimum version of `dbt-oss`. Older recipes used `dbt_duckdb_version` for the separate v1 adapter.
 
 ## 5. Optional: running the Docker demo services
 

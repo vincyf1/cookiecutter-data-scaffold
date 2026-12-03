@@ -1,7 +1,6 @@
 [sqlfluff]
 dialect = duckdb
-templater = dbt
+templater = jinja
 
-[sqlfluff:templater:dbt]
-project_dir = transformation
-profiles_dir = transformation
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True

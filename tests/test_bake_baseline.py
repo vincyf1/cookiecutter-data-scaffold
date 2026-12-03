@@ -55,6 +55,8 @@ def test_pyproject_declares_only_enabled_pattern_deps(cookies):
     assert "confluent-kafka" not in pyproject
     assert "pyiceberg" not in pyproject
     assert "dbt-duckdb" not in pyproject
+    assert '"dbt>=' not in pyproject
+    assert '"dbt-oss>=' not in pyproject
     assert 'requires-python = ">=3.12"' in pyproject
     assert "[build-system]" in pyproject
 
@@ -70,8 +72,8 @@ def test_precommit_includes_sqlfluff_only_when_dbt_enabled(cookies):
     assert "sqlfluff" not in without_dbt_config
     assert "ruff-pre-commit" in with_dbt_config
     assert "ruff-pre-commit" in without_dbt_config
-    assert "sqlfluff-templater-dbt==3.1.0" in with_dbt_config
-    assert "dbt-duckdb>=1.8" in with_dbt_config
+    assert "sqlfluff-templater-dbt" not in with_dbt_config
+    assert "dbt-duckdb" not in with_dbt_config
 
 
 def test_ci_includes_dbt_test_step_only_when_dbt_enabled(cookies):

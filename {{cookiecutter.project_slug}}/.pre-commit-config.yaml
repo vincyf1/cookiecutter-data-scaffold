@@ -20,5 +20,4 @@ repos:
     hooks:
       - id: sqlfluff-lint
         files: ^transformation/models/
-        additional_dependencies: ['sqlfluff-templater-dbt=={{ cookiecutter.sqlfluff_version }}', 'dbt-duckdb>={{ cookiecutter.dbt_duckdb_version }}']
 {%- endif %}
